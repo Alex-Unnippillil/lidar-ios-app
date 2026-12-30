@@ -2,6 +2,8 @@
 
 Work flows from shared contracts into independent geometry, capture and editing paths. Integration and hardware gates are separate. See [project state](PROJECT_STATE.md) and [validation](VALIDATION.md) for current evidence.
 
+At `2662fd7` the native app compiles for iOS. The portable foundation, synthetic checks and simulator journeys have passed. Milestones 2–6 have device implementations awaiting physical validation. Resource and usability work in 7–8 is partial. Signing and distribution in 9 remain open.
+
 | Milestone | Depends on | Implementation | Exit evidence and risk |
 |---|---|---|---|
 | 0 • Feasibility | repository | inspect tools, API limits, choose single room, write specification | confirm SDK build and actual capability probes. No local Xcode |

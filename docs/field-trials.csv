@@ -1,0 +1,1 @@
+trial_id,revision,device,os,workflow,condition,material,lighting,distance_m,feature,reference_tool,reference_uncertainty_mm,reference_mm,predeclared_tolerance_mm,capture_mm,reconstructed_mm,prepared_mm,edited_mm,aligned_mm,export_mm,print_mm,elapsed_s,peak_memory_mb,thermal_state,result,failure_reason
