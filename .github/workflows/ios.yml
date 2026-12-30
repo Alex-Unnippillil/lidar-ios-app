@@ -18,7 +18,7 @@ jobs:
     runs-on: macos-15
     timeout-minutes: 25
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           persist-credentials: false
       - name: Toolchain
@@ -27,6 +27,19 @@ jobs:
           xcodebuild -showsdks
           swift --version
           plutil -lint LiDARStudio/Resources/PrivacyInfo.xcprivacy
+      - name: Start an iPhone matching the selected SDK
+        run: |
+          version=$(xcrun --sdk iphonesimulator --show-sdk-version)
+          device=$(xcrun simctl list devices available -j | python3 -c '
+          import json, sys
+          devices = json.load(sys.stdin)["devices"]
+          sdk = "iOS-" + sys.argv[1].replace(".", "-")
+          runtimes = sorted((r for r in devices if "iOS-" in r), key=lambda r: (r.endswith(sdk), r), reverse=True)
+          print(next(d["udid"] for r in runtimes for d in devices[r] if "iPhone" in d["name"]))
+          ' "$version")
+          echo "DEVICE_ID=$device" >> "$GITHUB_ENV"
+          xcrun simctl boot "$device"
+          xcrun simctl list devices booted
       - name: Core and independent STL check
         run: |
           swift test
@@ -39,21 +52,13 @@ jobs:
             -derivedDataPath "$RUNNER_TEMP/Device" CODE_SIGNING_ALLOWED=NO -quiet build
       - name: Simulator gallery smoke test
         run: |
-          device=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; print(next(d["udid"] for k,v in sorted(json.load(sys.stdin)["devices"].items(),reverse=True) if "iOS-" in k for d in v if "iPhone" in d["name"]))')
           xcodebuild -project LiDARStudio.xcodeproj -scheme LiDARStudio \
-            -destination "platform=iOS Simulator,id=$device" -parallel-testing-enabled NO \
+            -destination "platform=iOS Simulator,id=$DEVICE_ID" -parallel-testing-enabled NO \
             -resultBundlePath "$RUNNER_TEMP/Studio.xcresult" \
             -derivedDataPath "$RUNNER_TEMP/Simulator" -quiet test
-      - name: Collect synthetic UI test screenshots
-        if: always() && hashFiles('StudioUITests/*.swift') != ''
+      - name: Report simulator tests
+        if: always()
         run: |
           if [ -d "$RUNNER_TEMP/Studio.xcresult" ]; then
-            xcrun xcresulttool export attachments --path "$RUNNER_TEMP/Studio.xcresult" --output-path "$RUNNER_TEMP/Screens"
+            xcrun xcresulttool get test-results summary --path "$RUNNER_TEMP/Studio.xcresult"
           fi
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: simulator-screens
-          path: ${{ runner.temp }}/Screens
-          if-no-files-found: ignore
-          retention-days: 5

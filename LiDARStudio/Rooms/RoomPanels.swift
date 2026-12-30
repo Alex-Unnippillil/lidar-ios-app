@@ -168,6 +168,7 @@ struct FurnitureLibrary: View {
                                 Image(systemName: "plus.circle")
                             }
                         }
+                        .accessibilityIdentifier("catalog." + asset.id)
                     }
                 } header: { Text("Width × depth × height") }
                 footer: { Text("Original CC0 designs. Dimensions describe the model, independent of real products.") }

@@ -207,6 +207,7 @@ struct RoomEditor: View {
         HStack(spacing: 10) {
             Button { panel = .assets } label: { Label("Add", systemImage: "plus") }
                 .buttonStyle(.borderedProminent)
+                .accessibilityIdentifier("layout.add")
             Menu {
                 Button("Clear selection") { selected = nil }
                 Section("Furniture") {
@@ -223,6 +224,7 @@ struct RoomEditor: View {
                     }
                 }
             } label: { Label("Select", systemImage: "list.bullet") }
+                .accessibilityIdentifier("layout.select")
             Spacer(minLength: 0)
             if saving {
                 ProgressView().accessibilityLabel("Saving")

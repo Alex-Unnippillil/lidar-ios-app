@@ -34,11 +34,22 @@ final class GalleryTests: XCTestCase {
         XCTAssertTrue(app.buttons["Measure"].waitForExistence(timeout: 15))
         record("Room")
         app.buttons["Measure"].tap()
+        app.buttons["Plan"].tap()
+        app.buttons["layout.add"].tap()
+        let chair = app.buttons["catalog.chair"]
+        XCTAssertTrue(chair.waitForExistence(timeout: 10))
+        chair.tap()
+        XCTAssertTrue(app.staticTexts["Chair"].waitForExistence(timeout: 10))
         app.navigationBars.buttons.element(boundBy: 0).tap()
+        XCTAssertTrue(app.staticTexts["Projects"].waitForExistence(timeout: 10))
+        app.terminate()
+        app.launch()
         let saved = app.buttons.matching(identifier: "saved.room").firstMatch
         XCTAssertTrue(saved.waitForExistence(timeout: 10))
         if !saved.isHittable { app.swipeDown() }
         saved.tap()
         XCTAssertTrue(app.buttons["Plan"].waitForExistence(timeout: 10))
+        app.buttons["layout.select"].tap()
+        XCTAssertTrue(app.buttons["Chair"].waitForExistence(timeout: 10))
     }
 }
