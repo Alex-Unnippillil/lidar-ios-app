@@ -1,0 +1,126 @@
+// !$*UTF8*$!
+{
+ archiveVersion = 1;
+ classes = {};
+ objectVersion = 77;
+ objects = {
+ AAAAAAAAAAAAAAAAAAAAAAA1 = {isa = PBXProject; attributes = {BuildIndependentTargetsInParallel = 1; LastUpgradeCheck = 1640; TargetAttributes = {AAAAAAAAAAAAAAAAAAAAAAA2 = {CreatedOnToolsVersion = 16.4; }; AAAAAAAAAAAAAAAAAAAAAAA3 = {CreatedOnToolsVersion = 16.4; TestTargetID = AAAAAAAAAAAAAAAAAAAAAAA2; }; }; }; buildConfigurationList = AAAAAAAAAAAAAAAAAAAAAA1E; developmentRegion = en; hasScannedForEncodings = 0; knownRegions = (en, Base, ); mainGroup = AAAAAAAAAAAAAAAAAAAAAAA4; minimizedProjectReferenceProxies = 1; packageReferences = (AAAAAAAAAAAAAAAAAAAAAAA9, ); preferredProjectObjectVersion = 77; productRefGroup = AAAAAAAAAAAAAAAAAAAAAAA5; projectDirPath = ""; projectRoot = ""; targets = (AAAAAAAAAAAAAAAAAAAAAAA2, AAAAAAAAAAAAAAAAAAAAAAA3, ); };
+ AAAAAAAAAAAAAAAAAAAAAAA2 = {isa = PBXNativeTarget; buildConfigurationList = AAAAAAAAAAAAAAAAAAAAAA1F; buildPhases = (AAAAAAAAAAAAAAAAAAAAAAAC, AAAAAAAAAAAAAAAAAAAAAAAD, AAAAAAAAAAAAAAAAAAAAAAAE, ); buildRules = (); dependencies = (); fileSystemSynchronizedGroups = (AAAAAAAAAAAAAAAAAAAAAAA6, ); name = LiDARStudio; packageProductDependencies = (AAAAAAAAAAAAAAAAAAAAAAAA, ); productName = LiDARStudio; productReference = AAAAAAAAAAAAAAAAAAAAAAA7; productType = "com.apple.product-type.application"; };
+ AAAAAAAAAAAAAAAAAAAAAAA3 = {isa = PBXNativeTarget; buildConfigurationList = AAAAAAAAAAAAAAAAAAAAAA20; buildPhases = (AAAAAAAAAAAAAAAAAAAAAAAF, AAAAAAAAAAAAAAAAAAAAAA10, AAAAAAAAAAAAAAAAAAAAAA11, ); buildRules = (); dependencies = (AAAAAAAAAAAAAAAAAAAAAA13, ); fileSystemSynchronizedGroups = (AAAAAAAAAAAAAAAAAAAAAA14, ); name = StudioUITests; packageProductDependencies = (); productName = StudioUITests; productReference = AAAAAAAAAAAAAAAAAAAAAAA8; productType = "com.apple.product-type.bundle.ui-testing"; };
+ AAAAAAAAAAAAAAAAAAAAAAA4 = {isa = PBXGroup; children = (AAAAAAAAAAAAAAAAAAAAAAA6, AAAAAAAAAAAAAAAAAAAAAA14, AAAAAAAAAAAAAAAAAAAAAAA5, ); sourceTree = "<group>"; };
+ AAAAAAAAAAAAAAAAAAAAAAA5 = {isa = PBXGroup; children = (AAAAAAAAAAAAAAAAAAAAAAA7, AAAAAAAAAAAAAAAAAAAAAAA8, ); name = Products; sourceTree = "<group>"; };
+ AAAAAAAAAAAAAAAAAAAAAAA6 = {isa = PBXFileSystemSynchronizedRootGroup; path = LiDARStudio; sourceTree = "<group>"; };
+ AAAAAAAAAAAAAAAAAAAAAAA7 = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = LiDARStudio.app; sourceTree = BUILT_PRODUCTS_DIR; };
+ AAAAAAAAAAAAAAAAAAAAAAA8 = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = StudioUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+ AAAAAAAAAAAAAAAAAAAAAAA9 = {isa = XCLocalSwiftPackageReference; relativePath = "."; };
+ AAAAAAAAAAAAAAAAAAAAAAAA = {isa = XCSwiftPackageProductDependency; package = AAAAAAAAAAAAAAAAAAAAAAA9; productName = StudioCore; };
+ AAAAAAAAAAAAAAAAAAAAAAAB = {isa = PBXBuildFile; productRef = AAAAAAAAAAAAAAAAAAAAAAAA; };
+ AAAAAAAAAAAAAAAAAAAAAAAC = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+ AAAAAAAAAAAAAAAAAAAAAAAD = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (AAAAAAAAAAAAAAAAAAAAAAAB, ); runOnlyForDeploymentPostprocessing = 0; };
+ AAAAAAAAAAAAAAAAAAAAAAAE = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+ AAAAAAAAAAAAAAAAAAAAAAAF = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+ AAAAAAAAAAAAAAAAAAAAAA10 = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+ AAAAAAAAAAAAAAAAAAAAAA11 = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+ AAAAAAAAAAAAAAAAAAAAAA12 = {isa = PBXContainerItemProxy; containerPortal = AAAAAAAAAAAAAAAAAAAAAAA1; proxyType = 1; remoteGlobalIDString = AAAAAAAAAAAAAAAAAAAAAAA2; remoteInfo = LiDARStudio; };
+ AAAAAAAAAAAAAAAAAAAAAA13 = {isa = PBXTargetDependency; target = AAAAAAAAAAAAAAAAAAAAAAA2; targetProxy = AAAAAAAAAAAAAAAAAAAAAA12; };
+ AAAAAAAAAAAAAAAAAAAAAA14 = {isa = PBXFileSystemSynchronizedRootGroup; path = StudioUITests; sourceTree = "<group>"; };
+ AAAAAAAAAAAAAAAAAAAAAA1E = {isa = XCConfigurationList; buildConfigurations = (AAAAAAAAAAAAAAAAAAAAAA28, AAAAAAAAAAAAAAAAAAAAAA29, ); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+ AAAAAAAAAAAAAAAAAAAAAA28 = {
+   isa = XCBuildConfiguration;
+   buildSettings = {
+    CLANG_ENABLE_MODULES = YES;
+    CLANG_ENABLE_OBJC_ARC = YES;
+    SDKROOT = iphoneos;
+    IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+    SWIFT_VERSION = 5.0;
+    ENABLE_USER_SCRIPT_SANDBOXING = YES;
+    TARGETED_DEVICE_FAMILY = "1,2";
+    SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+    SUPPORTS_MACCATALYST = NO;
+    CODE_SIGN_STYLE = Automatic;
+    SWIFT_OPTIMIZATION_LEVEL = "-Onone"; SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)"; ENABLE_TESTABILITY = YES; ONLY_ACTIVE_ARCH = YES;
+   };
+   name = Debug;
+ };
+ AAAAAAAAAAAAAAAAAAAAAA29 = {
+   isa = XCBuildConfiguration;
+   buildSettings = {
+    CLANG_ENABLE_MODULES = YES;
+    CLANG_ENABLE_OBJC_ARC = YES;
+    SDKROOT = iphoneos;
+    IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+    SWIFT_VERSION = 5.0;
+    ENABLE_USER_SCRIPT_SANDBOXING = YES;
+    TARGETED_DEVICE_FAMILY = "1,2";
+    SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+    SUPPORTS_MACCATALYST = NO;
+    CODE_SIGN_STYLE = Automatic;
+    SWIFT_COMPILATION_MODE = wholemodule; DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym"; VALIDATE_PRODUCT = YES;
+   };
+   name = Release;
+ };
+ AAAAAAAAAAAAAAAAAAAAAA1F = {isa = XCConfigurationList; buildConfigurations = (AAAAAAAAAAAAAAAAAAAAAA2A, AAAAAAAAAAAAAAAAAAAAAA2B, ); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+ AAAAAAAAAAAAAAAAAAAAAA2A = {
+   isa = XCBuildConfiguration;
+   buildSettings = {
+    ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+    ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+    CURRENT_PROJECT_VERSION = 1;
+    GENERATE_INFOPLIST_FILE = YES;
+    INFOPLIST_KEY_CFBundleDisplayName = "LiDAR Studio";
+    INFOPLIST_KEY_NSCameraUsageDescription = "Scan objects and rooms, then check the position of furniture in your space.";
+    INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+    INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+    INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+    INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+    LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks", );
+    MARKETING_VERSION = 1.0;
+    PRODUCT_BUNDLE_IDENTIFIER = com.alexunnippillil.LiDARStudio;
+    PRODUCT_NAME = "$(TARGET_NAME)";
+   };
+   name = Debug;
+ };
+ AAAAAAAAAAAAAAAAAAAAAA2B = {
+   isa = XCBuildConfiguration;
+   buildSettings = {
+    ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+    ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+    CURRENT_PROJECT_VERSION = 1;
+    GENERATE_INFOPLIST_FILE = YES;
+    INFOPLIST_KEY_CFBundleDisplayName = "LiDAR Studio";
+    INFOPLIST_KEY_NSCameraUsageDescription = "Scan objects and rooms, then check the position of furniture in your space.";
+    INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+    INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+    INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+    INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+    LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks", );
+    MARKETING_VERSION = 1.0;
+    PRODUCT_BUNDLE_IDENTIFIER = com.alexunnippillil.LiDARStudio;
+    PRODUCT_NAME = "$(TARGET_NAME)";
+   };
+   name = Release;
+ };
+ AAAAAAAAAAAAAAAAAAAAAA20 = {isa = XCConfigurationList; buildConfigurations = (AAAAAAAAAAAAAAAAAAAAAA2C, AAAAAAAAAAAAAAAAAAAAAA2D, ); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+ AAAAAAAAAAAAAAAAAAAAAA2C = {
+   isa = XCBuildConfiguration;
+   buildSettings = {
+    GENERATE_INFOPLIST_FILE = YES;
+    PRODUCT_BUNDLE_IDENTIFIER = com.alexunnippillil.LiDARStudio.UITests;
+    PRODUCT_NAME = "$(TARGET_NAME)";
+    TEST_TARGET_NAME = LiDARStudio;
+   };
+   name = Debug;
+ };
+ AAAAAAAAAAAAAAAAAAAAAA2D = {
+   isa = XCBuildConfiguration;
+   buildSettings = {
+    GENERATE_INFOPLIST_FILE = YES;
+    PRODUCT_BUNDLE_IDENTIFIER = com.alexunnippillil.LiDARStudio.UITests;
+    PRODUCT_NAME = "$(TARGET_NAME)";
+    TEST_TARGET_NAME = LiDARStudio;
+   };
+   name = Release;
+ };
+ };
+ rootObject = AAAAAAAAAAAAAAAAAAAAAAA1;
+}

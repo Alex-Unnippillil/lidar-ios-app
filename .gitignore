@@ -1,0 +1,20 @@
+# Build products and private Xcode state
+.build/
+.swiftpm/
+DerivedData/
+xcuserdata/
+*.xcuserstate
+*.xcresult
+*.xcarchive
+*.ipa
+*.mobileprovision
+*.p12
+.DS_Store
+.vscode/
+# Local captures, exports and test runs
+*.lidar/
+*.usdz
+*.stl
+*.heic
+*.arworldmap
+.artifacts/
