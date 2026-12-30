@@ -51,6 +51,7 @@ enum FurnitureModels {
             try Task.checkCancellation()
             return root
         }
+        try Task.checkCancellation()
         throw AssetArchive.Issue.model
     }
 
@@ -78,6 +79,7 @@ enum FurnitureModels {
             try data.write(to: destination, options: .atomic)
         }.value
         do {
+            try Task.checkCancellation()
             let root = try await load(destination)
             let container = Entity()
             container.addChild(root)

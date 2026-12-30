@@ -105,22 +105,52 @@ struct FurnitureInspector: View {
     }
 }
 
+/// Project the same primitives that appear in AR and USDZ.
+private struct CatalogThumbnail: View {
+    let asset: FurnitureAsset
+
+    var body: some View {
+        Canvas { context, size in
+            let d = asset.dimensions
+            let w = Double(size.width), h = Double(size.height)
+            let fit = min(w / (0.87 * (d.x + d.z)), h / (d.y + 0.4 * (d.x + d.z))) * 0.82
+            func project(_ v: SIMD3<Double>) -> CGPoint {
+                let x = (v.x - v.z) * 0.87 * fit
+                let y = ((v.x + v.z) * 0.4 - v.y + d.y / 2) * fit
+                return CGPoint(x: x + w / 2, y: y + h / 2)
+            }
+            let blocks = asset.parts.sorted { a, b in
+                a.origin.x + a.origin.z + a.origin.y < b.origin.x + b.origin.z + b.origin.y
+            }
+            for block in blocks {
+                let lo = block.origin - block.size / 2, hi = block.origin + block.size / 2
+                let rgb = block.color
+                func face(_ points: [SIMD3<Double>]) -> Path {
+                    var path = Path()
+                    path.addLines(points.map(project))
+                    path.closeSubpath()
+                    return path
+                }
+                let side = face([[hi.x, lo.y, lo.z], [hi.x, hi.y, lo.z], hi, [hi.x, lo.y, hi.z]])
+                let front = face([[lo.x, lo.y, hi.z], [lo.x, hi.y, hi.z], hi, [hi.x, lo.y, hi.z]])
+                let top = face([[lo.x, hi.y, lo.z], [hi.x, hi.y, lo.z], hi, [lo.x, hi.y, hi.z]])
+                for (path, light) in [(side, 0.72), (front, 1.0), (top, 1.25)] {
+                    let ink = Color(red: rgb.x * light, green: rgb.y * light, blue: rgb.z * light)
+                    context.fill(path, with: .color(ink))
+                }
+            }
+        }
+        .frame(width: 66, height: 56)
+        .background(Color.teal.opacity(0.1), in: RoundedRectangle(cornerRadius: 12))
+        .accessibilityHidden(true)
+    }
+}
+
 struct FurnitureLibrary: View {
     let units: DisplayUnits
     let add: (FurnitureAsset) -> Void
     let chooseFile: () -> Void
     @Environment(\.dismiss) private var dismiss
-
-    private func symbol(_ id: String) -> String {
-        switch id {
-        case "sofa": return "sofa.fill"
-        case "chair": return "chair.fill"
-        case "bed": return "bed.double.fill"
-        case "cabinet": return "cabinet.fill"
-        case "desk": return "table.furniture.fill"
-        default: return "table.furniture"
-        }
-    }
 
     var body: some View {
         NavigationStack {
@@ -129,8 +159,7 @@ struct FurnitureLibrary: View {
                     ForEach(FurnitureAsset.catalog) { asset in
                         Button { add(asset) } label: {
                             HStack(spacing: 12) {
-                                Image(systemName: symbol(asset.id)).font(.title2).frame(width: 54, height: 54)
-                                    .background(Color.teal.opacity(0.11), in: RoundedRectangle(cornerRadius: 12))
+                                CatalogThumbnail(asset: asset)
                                 VStack(alignment: .leading, spacing: 4) {
                                     Text(asset.name).font(.headline).foregroundStyle(.primary)
                                     Text(units.dimensions(asset.dimensions)).font(.footnote).foregroundStyle(.secondary)

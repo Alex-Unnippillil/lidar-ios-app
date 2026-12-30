@@ -124,13 +124,13 @@ struct PlanCanvas: View {
         return item
     }
 
-    private func drawing(_ size: CGSize) -> PlanDrawing {
+    private func drawing(_ size: CGSize, ignoringDrag: Bool = false) -> PlanDrawing {
         let bounds = PlanPoint(max(1, size.width), max(1, size.height))
         let scale = max(0.4, min(8, zoom * pinch))
         let font = min(17, Double(self.size))
         let base = PlanDrawing(room, units: units, size: bounds, zoom: scale, offset: offset,
                                selection: selected, ruler: ruler, font: font)
-        guard let drag else { return base }
+        guard let drag, !ignoringDrag else { return base }
         if let item = movedItem(drag, base), let i = room.placements.firstIndex(where: { $0.id == item.id }) {
             var preview = room
             preview.placements[i] = item
@@ -157,7 +157,7 @@ struct PlanCanvas: View {
                 .simultaneousGesture(DragGesture(minimumDistance: 4)
                     .updating($drag) { value, state, _ in state = value }
                     .onEnded { value in
-                        if let item = movedItem(value, plan) {
+                        if let item = movedItem(value, drawing(proxy.size, ignoringDrag: true)) {
                             selected = item.id
                             moved(item)
                         } else {
@@ -169,6 +169,20 @@ struct PlanCanvas: View {
                     .onEnded { zoom = min(8, max(0.4, zoom * $0.magnification)) })
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel("Floor plan with \(room.walls.count) walls and \(room.placements.count) furniture items. Select an element from the list below.")
+                .overlay(alignment: .top) {
+                    if let drag, let moving = movedItem(drag, drawing(proxy.size, ignoringDrag: true)) {
+                        let gaps = room.clearance(for: moving)
+                        HStack {
+                            if gaps.overlaps || gaps.outside == true {
+                                Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange)
+                            }
+                            Text("Wall \(gaps.nearestWall.map(units.length) ?? "—")  ·  Furniture \(gaps.nearestItem.map(units.length) ?? "—")")
+                        }
+                        .font(.caption.weight(.semibold).monospacedDigit())
+                        .padding(9).background(.regularMaterial, in: Capsule()).padding(8)
+                        .allowsHitTesting(false)
+                    }
+                }
                 .overlay(alignment: .bottomTrailing) {
                     Button {
                         zoom = 1

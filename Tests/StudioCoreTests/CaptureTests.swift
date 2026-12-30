@@ -26,6 +26,16 @@ final class CaptureTests: XCTestCase {
         }
     }
 
+    func testUnalignedFloatDataAndNonfiniteRejection() throws {
+        var data = Data([0xFF])
+        [Float(1), Float(2), Float(3), .nan, Float(5), Float(6)].withUnsafeBytes { data.append(contentsOf: $0) }
+        try data.withUnsafeBytes { bytes in
+            let point = try MeshBufferReader.vertices(bytes, offset: 1, count: 1, stride: 12)
+            XCTAssertEqual(point, [[1, 2, 3]])
+            XCTAssertThrowsError(try MeshBufferReader.vertices(bytes, offset: 1, count: 2, stride: 12))
+        }
+    }
+
     func testBothIndexWidthsAndCorruption() throws {
         try [UInt16(2), 1, 0].withUnsafeBytes { bytes in
             XCTAssertEqual(try MeshBufferReader.triangles(bytes, count: 1, indexBytes: 2, vertexCount: 3), [2, 1, 0])
@@ -55,6 +65,17 @@ final class CaptureTests: XCTestCase {
         cache.remove(id)
         XCTAssertEqual(cache.triangleCount, 0)
         XCTAssertThrowsError(try cache.merged())
+    }
+
+    func testOverBudgetUpdateDoesNotDiscardLastGoodSnapshot() throws {
+        let id = UUID()
+        var cache = LatestMesh()
+        let face = TriangleMesh(positions: [[0, 0, 0], [1, 0, 0], [0, 1, 0]], indices: [0, 1, 2])
+        let large = TriangleMesh(positions: face.positions, indices: [UInt32](repeating: 0, count: 900_003))
+        try cache.update(.init(id: id, revision: 1, timestamp: 1, localToProject: transform, mesh: face))
+        XCTAssertThrowsError(try cache.update(.init(id: id, revision: 2, timestamp: 2,
+                                                   localToProject: transform, mesh: large)))
+        XCTAssertEqual(try cache.merged().indices, [0, 1, 2])
     }
 
     func testDepthWithDifferentImageSizeAndConfidence() {

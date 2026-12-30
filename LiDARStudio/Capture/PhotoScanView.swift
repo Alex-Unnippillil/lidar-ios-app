@@ -256,10 +256,17 @@ struct PhotoScanView: View {
             }, onCancel: { job.cancel() })
         }
         try Task.checkCancellation()
-        let parts = try await readParts(from: model)
-        let mesh = try parts.merged()
-        await progress(1)
-        return mesh
+        do {
+            let parts = try await readParts(from: model)
+            let mesh = try parts.merged()
+            await progress(1)
+            return mesh
+        } catch {
+            // A damaged output must not force each retry to reopen the same unreadable file.
+            // Retain the original images and the framework's resumable checkpoints.
+            if !Task.isCancelled { try? fm.removeItem(at: model) }
+            throw error
+        }
     }
 
     /// Capture the full hierarchy and each instance transform. The bounded, owned arrays
@@ -283,14 +290,21 @@ struct PhotoScanView: View {
             guard let mesh = entity.components[ModelComponent.self]?.mesh else { continue }
             let contents = mesh.contents
             let world = entity.transformMatrix(relativeTo: nil)
-            for instance in contents.instances {
-                guard let model = contents.models[instance.model] else { throw CaptureIssue.buffers }
-                let transform = CaptureTransform(world * instance.transform)
+            func append(_ model: MeshResource.Model, transform: CaptureTransform) throws {
                 for part in model.parts {
                     guard let indices = part.triangleIndices?.elements else { throw CaptureIssue.buffers }
                     let data = TriangleMesh(positions: part.positions.elements, indices: indices)
                     try parts.update(MeshSnapshot(id: UUID(), revision: 1, timestamp: 0,
                                                   localToProject: transform, mesh: data))
+                }
+            }
+            if contents.instances.isEmpty {
+                guard contents.models.count == 1, let only = contents.models.first else { throw CaptureIssue.buffers }
+                try append(only, transform: CaptureTransform(world))
+            } else {
+                for instance in contents.instances {
+                    guard let model = contents.models[instance.model] else { throw CaptureIssue.buffers }
+                    try append(model, transform: CaptureTransform(world * instance.transform))
                 }
             }
         }

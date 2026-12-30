@@ -35,12 +35,14 @@ struct RoomEditor: View {
     @State private var panel: RoomPanel?
     @State private var importing = false
     @State private var busy: String?
+    @State private var operation: Task<Void, Never>?
     @State private var saving = false
     @State private var unsaved = false
     @State private var error: String?
     @State private var pickingFile = false
     @State private var sharedFile: URL?
     @Environment(\.verticalSizeClass) private var verticalSize
+    @Environment(\.dismiss) private var dismiss
 
     init(room: RoomDocument, units: DisplayUnits, assetDirectory: URL,
          save: @escaping (RoomDocument) async throws -> Void, live: @escaping (RoomDocument) -> Void) {
@@ -87,14 +89,19 @@ struct RoomEditor: View {
             }
         }
         .toolbar { commands }
+        .navigationBarBackButtonHidden(saving || unsaved || busy != nil)
         .overlay {
             if let busy {
                 ZStack {
                     Color.black.opacity(0.22).ignoresSafeArea()
-                    ProgressView(busy).padding(22).background(.regularMaterial, in: RoundedRectangle(cornerRadius: 20))
+                    VStack(spacing: 16) {
+                        ProgressView(busy)
+                        Button("Cancel") { operation?.cancel() }
+                    }.padding(22).background(.regularMaterial, in: RoundedRectangle(cornerRadius: 20))
                 }
             }
         }
+        .onDisappear { operation?.cancel() }
         .onChange(of: room) { _, latest in
             guard !saving, !unsaved, latest != design else { return }
             design = latest.resolvingOpenings()
@@ -137,7 +144,10 @@ struct RoomEditor: View {
             }
         }
         .alert("Room editor", isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })) {
-            if unsaved { Button("Retry save") { persist() } }
+            if unsaved {
+                Button("Retry save") { persist() }
+                Button("Discard unsaved changes", role: .destructive) { dismiss() }
+            }
             Button("Dismiss", role: .cancel) {}
         } message: { Text(error ?? "") }
     }
@@ -217,7 +227,8 @@ struct RoomEditor: View {
             if saving {
                 ProgressView().accessibilityLabel("Saving")
             } else if unsaved {
-                Button("Retry save") { persist() }.foregroundStyle(.orange)
+                Button("Unsaved") { error = "Retry saving or discard changes since the last successful save." }
+                    .foregroundStyle(.orange)
             } else {
                 Button { live(design) } label: { Label("Live AR", systemImage: "arkit") }
             }
@@ -380,9 +391,10 @@ struct RoomEditor: View {
 
     private func loadAsset(_ source: URL) {
         busy = "Checking model…"
-        Task {
-            defer { busy = nil }
+        operation = Task {
+            defer { busy = nil; operation = nil }
             do { insert(try await FurnitureModels.importing(source, into: assetDirectory)) }
+            catch is CancellationError {}
             catch { self.error = error.localizedDescription }
         }
     }
@@ -399,22 +411,28 @@ struct RoomEditor: View {
         let snapshot = design
         let units = units
         busy = "Preparing \(format.uppercased())…"
-        Task {
-            defer { busy = nil }
+        operation = Task {
+            defer { busy = nil; operation = nil }
+            let name = "Design-r\(snapshot.revision)-\(UUID().uuidString.prefix(6)).\(format)"
+            let url = FileManager.default.temporaryDirectory.appendingPathComponent(name)
             do {
-                let name = "Design-r\(snapshot.revision)-\(UUID().uuidString.prefix(6)).\(format)"
-                let url = FileManager.default.temporaryDirectory.appendingPathComponent(name)
                 let pdf = format == "pdf" ? PlanSheet(snapshot, units: units).pdf() : nil
-                try await Task.detached(priority: .userInitiated) {
+                let writer = Task.detached(priority: .userInitiated) {
                     let data: Data
                     if let pdf { data = pdf }
                     else if format == "svg" { data = Data(PlanSheet(snapshot, units: units).svg().utf8) }
                     else { data = try DesignUSDZ.data(snapshot) }
+                    try Task.checkCancellation()
                     try data.write(to: url, options: .atomic)
-                }.value
+                }
+                try await withTaskCancellationHandler(operation: { try await writer.value }, onCancel: { writer.cancel() })
+                try Task.checkCancellation()
                 sharedFile = url
                 panel = .share(url)
-            } catch { self.error = error.localizedDescription }
+            } catch {
+                try? FileManager.default.removeItem(at: url)
+                if !Task.isCancelled { self.error = error.localizedDescription }
+            }
         }
     }
 }

@@ -371,10 +371,11 @@ struct LiveDesignView: View {
     private func alignmentMap(_ wall: Wall) -> some View {
         Canvas { context, size in
             let bounds = live.room.planBounds, span = bounds.max - bounds.min
-            let scale = min((size.width - 36) / max(span.x, 0.1), (size.height - 36) / max(span.y, 0.1))
+            let scale = min((Double(size.width) - 36) / max(span.x, 0.1),
+                            (Double(size.height) - 36) / max(span.y, 0.1))
             func point(_ p: PlanPoint) -> CGPoint {
                 let d = (p - live.room.planCenter) * scale
-                return CGPoint(x: d.x + size.width / 2, y: d.y + size.height / 2)
+                return CGPoint(x: CGFloat(d.x) + size.width / 2, y: CGFloat(d.y) + size.height / 2)
             }
             for segment in live.room.walls {
                 var path = Path()

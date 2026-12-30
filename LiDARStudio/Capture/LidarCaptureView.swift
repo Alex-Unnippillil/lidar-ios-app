@@ -3,6 +3,7 @@ import ARKit
 import RealityKit
 import SwiftUI
 import StudioCore
+import os
 
 extension SIMD4 where Scalar == Float {
     var scanXYZ: SIMD3<Float> { [x, y, z] }
@@ -54,22 +55,28 @@ struct CameraTray: ViewModifier {
 private final class MeshReceiver: NSObject, ARSessionDelegate {
     let queue = DispatchQueue(label: "studio.capture.mesh", qos: .userInitiated)
     private var revision: UInt64 = 0
-    private var cache = LatestMesh()
-    private var failure: String?
+    private struct State: Sendable {
+        var cache = LatestMesh()
+        var failure: String?
+    }
+    private let state = OSAllocatedUnfairLock(initialState: State())
 
     func status() async -> (count: Int, error: String?) {
         await withCheckedContinuation { continuation in
-            queue.async { continuation.resume(returning: (self.cache.triangleCount, self.failure)) }
+            queue.async { [state] in
+                continuation.resume(returning: state.withLock { ($0.cache.triangleCount, $0.failure) })
+            }
         }
     }
 
     func latest() async throws -> LatestMesh {
         try await withCheckedThrowingContinuation { continuation in
-            queue.async {
-                if let error = self.failure {
+            queue.async { [state] in
+                let snapshot = state.withLock { $0 }
+                if let error = snapshot.failure {
                     continuation.resume(throwing: NSError(domain: "Studio.Capture", code: 1,
                                                          userInfo: [NSLocalizedDescriptionKey: error]))
-                } else { continuation.resume(returning: self.cache) }
+                } else { continuation.resume(returning: snapshot.cache) }
             }
         }
     }
@@ -77,17 +84,17 @@ private final class MeshReceiver: NSObject, ARSessionDelegate {
     func session(_ session: ARSession, didAdd anchors: [ARAnchor]) { replace(anchors) }
     func session(_ session: ARSession, didUpdate anchors: [ARAnchor]) { replace(anchors) }
     func session(_ session: ARSession, didRemove anchors: [ARAnchor]) {
-        for anchor in anchors { cache.remove(anchor.identifier) }
+        for anchor in anchors { state.withLock { $0.cache.remove(anchor.identifier) } }
     }
     func sessionWasInterrupted(_ session: ARSession) {
-        failure = "Tracking interrupted. Restart to keep the mesh in a single coordinate frame."
+        state.withLock { $0.failure = "Tracking interrupted. Restart to keep the mesh in a single coordinate frame." }
     }
     func session(_ session: ARSession, didFailWithError error: Error) {
-        failure = error.localizedDescription
+        state.withLock { $0.failure = error.localizedDescription }
     }
 
     private func replace(_ anchors: [ARAnchor]) {
-        guard failure == nil else { return }
+        guard state.withLock({ $0.failure == nil }) else { return }
         for case let anchor as ARMeshAnchor in anchors {
             do {
                 let vertices = anchor.geometry.vertices
@@ -97,7 +104,7 @@ private final class MeshReceiver: NSObject, ARSessionDelegate {
                     throw CaptureIssue.buffers
                 }
                 let id = anchor.identifier
-                guard faces.count > 0 else { cache.remove(id); continue }
+                guard faces.count > 0 else { state.withLock { $0.cache.remove(id) }; continue }
                 let points = try MeshBufferReader.vertices(
                     UnsafeRawBufferPointer(start: vertices.buffer.contents(), count: vertices.buffer.length),
                     offset: vertices.offset, count: vertices.count, stride: vertices.stride)
@@ -105,11 +112,12 @@ private final class MeshReceiver: NSObject, ARSessionDelegate {
                     UnsafeRawBufferPointer(start: faces.buffer.contents(), count: faces.buffer.length),
                     count: faces.count, indexBytes: faces.bytesPerIndex, vertexCount: vertices.count)
                 revision += 1
-                try cache.update(MeshSnapshot(id: id, revision: revision, timestamp: Date.timeIntervalSinceReferenceDate,
+                let snapshot = MeshSnapshot(id: id, revision: revision, timestamp: Date.timeIntervalSinceReferenceDate,
                     localToProject: CaptureTransform(anchor.transform),
-                    mesh: TriangleMesh(positions: points, indices: indices)))
+                    mesh: TriangleMesh(positions: points, indices: indices))
+                try state.withLock { try $0.cache.update(snapshot) }
             } catch {
-                failure = error.localizedDescription
+                state.withLock { $0.failure = error.localizedDescription }
                 return
             }
         }
