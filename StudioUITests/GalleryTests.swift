@@ -49,7 +49,15 @@ final class GalleryTests: XCTestCase {
         if !saved.isHittable { app.swipeDown() }
         saved.tap()
         XCTAssertTrue(app.buttons["Plan"].waitForExistence(timeout: 10))
-        app.buttons["layout.select"].tap()
-        XCTAssertTrue(app.buttons["Chair"].waitForExistence(timeout: 10))
+        let count = app.staticTexts["layout.count"]
+        XCTAssertTrue(count.waitForExistence(timeout: 10))
+        XCTAssertEqual(count.label, "3 items")
+        let select = app.buttons["layout.select"]
+        XCTAssertTrue(select.wait(for: \.isHittable, toEqual: true, timeout: 10))
+        select.tap()
+        let restored = app.buttons["select.asset.chair"]
+        XCTAssertTrue(restored.waitForExistence(timeout: 10))
+        restored.tap()
+        XCTAssertTrue(app.staticTexts["Chair"].waitForExistence(timeout: 10))
     }
 }

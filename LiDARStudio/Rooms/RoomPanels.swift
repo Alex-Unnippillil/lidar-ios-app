@@ -16,6 +16,60 @@ extension DisplayUnits {
     func dimensions(_ d: SIMD3<Double>) -> String { [d.x, d.z, d.y].map(length).joined(separator: " × ") }
 }
 
+struct RoomSelection: View {
+    let room: RoomDocument
+    let selected: UUID?
+    let units: DisplayUnits
+    let choose: (UUID?) -> Void
+    @State private var query = ""
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            List {
+                if selected != nil { Button("Clear selection") { choose(nil) } }
+                Section("Furniture") {
+                    ForEach(Array(room.placements.enumerated()), id: \.element.id) { index, item in
+                        if matches(item.asset.name) {
+                            row(item.id, name: item.asset.name, detail: "Item \(index + 1) · " + units.dimensions(item.size))
+                                .accessibilityIdentifier("select.asset." + item.asset.id)
+                        }
+                    }
+                }
+                Section("Walls") {
+                    ForEach(Array(room.walls.enumerated()), id: \.element.id) { index, wall in
+                        let name = "Wall \(index + 1)"
+                        if matches(name) {
+                            row(wall.id, name: name, detail: units.length(wall.length))
+                        }
+                    }
+                }
+            }
+            .navigationTitle("Select an item")
+            .navigationBarTitleDisplayMode(.inline)
+            .searchable(text: $query, prompt: "Furniture or wall number")
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } } }
+        }
+    }
+
+    private func matches(_ name: String) -> Bool {
+        query.isEmpty || name.localizedCaseInsensitiveContains(query)
+    }
+
+    private func row(_ id: UUID, name: String, detail: String) -> some View {
+        Button { choose(id) } label: {
+            HStack {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(name).foregroundStyle(.primary)
+                    Text(detail).font(.caption).foregroundStyle(.secondary)
+                }
+                Spacer()
+                if selected == id { Image(systemName: "checkmark") }
+            }.frame(minHeight: 44).contentShape(Rectangle())
+        }.accessibilityAddTraits(selected == id ? .isSelected : [])
+    }
+}
+
 struct FurnitureInspector: View {
     let item: Placement
     let design: RoomDocument

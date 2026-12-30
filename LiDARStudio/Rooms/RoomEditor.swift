@@ -5,10 +5,11 @@ import UniformTypeIdentifiers
 private enum RoomMode: String, CaseIterable { case plan = "Plan", space = "3D", ruler = "Measure" }
 
 private enum RoomPanel: Identifiable {
-    case assets, details, edit(Wall), share(URL)
+    case assets, details, selection, edit(Wall), share(URL)
     var id: String {
         switch self {
         case .assets: return "catalog"
+        case .selection: return "selection"
         case .details: return "details"
         case .edit(let wall): return wall.id.uuidString
         case .share(let url): return url.path
@@ -116,6 +117,12 @@ struct RoomEditor: View {
         .onChange(of: ruler) { _, points in if points.count < 2 { reference = "" } }
         .sheet(item: $panel, onDismiss: closePanel) { sheet in
             switch sheet {
+            case .selection:
+                RoomSelection(room: design, selected: selected, units: units) { id in
+                    selected = id
+                    if mode == .ruler || selectedWall != nil { mode = .plan }
+                    panel = nil
+                }
             case .assets:
                 FurnitureLibrary(units: units, add: { asset in panel = nil; insert(asset) }, chooseFile: {
                     pickingFile = true
@@ -208,23 +215,11 @@ struct RoomEditor: View {
             Button { panel = .assets } label: { Label("Add", systemImage: "plus") }
                 .buttonStyle(.borderedProminent)
                 .accessibilityIdentifier("layout.add")
-            Menu {
-                Button("Clear selection") { selected = nil }
-                Section("Furniture") {
-                    ForEach(design.placements) { item in
-                        Button(item.asset.name) { selected = item.id; if mode == .ruler { mode = .plan } }
-                    }
-                }
-                Section("Walls") {
-                    ForEach(Array(design.walls.enumerated()), id: \.element.id) { index, wall in
-                        Button("Wall \(index + 1) · \(units.length(wall.length))") {
-                            selected = wall.id
-                            mode = .plan
-                        }
-                    }
-                }
-            } label: { Label("Select", systemImage: "list.bullet") }
-                .accessibilityIdentifier("layout.select")
+            Button { panel = .selection } label: {
+                Label("Select", systemImage: "list.bullet")
+                    .frame(minHeight: 44).contentShape(Rectangle())
+            }
+            .accessibilityIdentifier("layout.select")
             Spacer(minLength: 0)
             if saving {
                 ProgressView().accessibilityLabel("Saving")
@@ -232,7 +227,9 @@ struct RoomEditor: View {
                 Button("Unsaved") { error = "Retry saving or discard changes since the last successful save." }
                     .foregroundStyle(.orange)
             } else {
-                Button { live(design) } label: { Label("Live AR", systemImage: "arkit") }
+                Button { live(design) } label: {
+                    Label("Live AR", systemImage: "arkit").frame(minHeight: 44).contentShape(Rectangle())
+                }
             }
         }
         .font(.subheadline.weight(.semibold))
@@ -250,7 +247,13 @@ struct RoomEditor: View {
             wallPanel(wall)
         } else {
             VStack(alignment: .leading, spacing: 8) {
-                Text(design.name).font(.headline)
+                HStack {
+                    Text(design.name).font(.headline)
+                    Spacer()
+                    Text("\(design.placements.count) items")
+                        .font(.subheadline).foregroundStyle(.secondary)
+                        .accessibilityIdentifier("layout.count")
+                }
                 HStack(spacing: 18) {
                     metric("Area", design.area.map(units.area) ?? "Unknown")
                     metric("Perimeter", design.perimeter.map(units.length) ?? "Unknown")
