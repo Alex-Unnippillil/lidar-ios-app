@@ -38,16 +38,15 @@ jobs:
           app="$RUNNER_TEMP/Device/Build/Products/Release-iphoneos/LiDARStudio.app"
           binary="$app/LiDARStudio"
           test -x "$binary"
-          xcrun lipo -verify_arch arm64 "$binary"
-          xcrun vtool -show-build "$binary" | tee "$RUNNER_TEMP/platform.txt"
-          grep -Eq 'platform[[:space:]]+IOS$' "$RUNNER_TEMP/platform.txt"
+          xcrun lipo "$binary" -verify_arch arm64
+          xcrun vtool -show-build "$binary"
           test ! -e "$app/embedded.mobileprovision"
           cd "$RUNNER_TEMP"
           mkdir -p Payload
-          ditto --norsrc --noextattr --noqtn "$app" Payload/LiDARStudio.app
+          cp -R "$app" Payload/LiDARStudio.app
           /usr/bin/zip -qry LiDARStudio.ipa Payload
           python3 - <<'PY'
-          import plistlib, zipfile
+          import plistlib, struct, zipfile
           with zipfile.ZipFile("LiDARStudio.ipa") as ipa:
               assert ipa.testzip() is None
               root = "Payload/LiDARStudio.app/"
@@ -59,6 +58,17 @@ jobs:
               assert 1 in info["UIDeviceFamily"] and info["NSCameraUsageDescription"]
               assert info["MinimumOSVersion"] == "17.0"
               assert (ipa.getinfo(root + info["CFBundleExecutable"]).external_attr >> 16) & 0o111
+              binary = ipa.read(root + info["CFBundleExecutable"])
+              magic, cpu, _, kind, count, size, _, _ = struct.unpack_from("<8I", binary)
+              assert (magic, cpu, kind) == (0xfeedfacf, 0x0100000c, 2), "Expected arm64 Mach-O executable"
+              offset, platforms = 32, []
+              for _ in range(count):
+                  command, length = struct.unpack_from("<II", binary, offset)
+                  assert 8 <= length <= size
+                  if command == 0x32:  # LC_BUILD_VERSION
+                      platforms.append(struct.unpack_from("<I", binary, offset + 8)[0])
+                  offset += length
+              assert platforms == [2], "Expected the iOS device platform"
               assert ipa.getinfo(root + "Assets.car").file_size > 0
               plistlib.loads(ipa.read(root + "PrivacyInfo.xcprivacy"))
               print(info["CFBundleDisplayName"], info["CFBundleShortVersionString"], info["CFBundleVersion"])
