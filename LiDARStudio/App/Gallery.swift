@@ -197,6 +197,19 @@ struct Gallery: View {
                             Button("Duplicate", systemImage: "plus.square.on.square") {
                                 studio.run("Duplicating") { try await studio.store.duplicate(p.id) }
                             }
+                            if p.previous != nil {
+                                Button("Swap with previous save", systemImage: "clock.arrow.circlepath") {
+                                    studio.run("Restoring") { try await studio.store.restorePrevious(p.id) }
+                                }
+                            }
+                            if p.kind.isRoom {
+                                Button("Clear unused imports", systemImage: "externaldrive") {
+                                    studio.run("Checking saved layouts") {
+                                        let n = try await studio.store.clearUnusedAssets(p.id)
+                                        studio.message = n == 0 ? "No unused models found." : "Removed \(n) unused model(s)."
+                                    }
+                                }
+                            }
                             if p.sourceFiles.contains("Photos") {
                                 Button("Remove source photos", systemImage: "photo.badge.minus", role: .destructive) {
                                     action = .removePhotos(p)

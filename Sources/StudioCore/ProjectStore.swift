@@ -205,7 +205,9 @@ public actor ProjectStore {
         defer { try? fm.removeItem(at: folder) }
         var files = ["Source"]
         try data.write(to: folder.appendingPathComponent("Source"))
-        try fm.linkItem(at: folder.appendingPathComponent("Source"), to: folder.appendingPathComponent(rev.uuidString))
+        let firstRevision = folder.appendingPathComponent(rev.uuidString)
+        do { try fm.linkItem(at: folder.appendingPathComponent("Source"), to: firstRevision) }
+        catch { try data.write(to: firstRevision) }
         for (name, file) in [("CapturedRoom.json", raw), ("WorldMap", map)] {
             if let file {
                 guard file.count <= 128_000_000 else { throw ProjectError.damaged }
@@ -303,6 +305,53 @@ public actor ProjectStore {
         project.name = try validatedName(name)
         project.updated = Date()
         try write(project, in: package(id))
+    }
+
+    /// Flip between the two committed versions without mutating either payload.
+    public func restorePrevious(_ id: UUID) throws {
+        var project = try metadata(id)
+        guard let previous = project.previous else { throw ProjectError.damaged }
+        let folder = package(id)
+        let bytes = try read(folder.appendingPathComponent(previous.uuidString), limit: MeshFile.maximumBytes)
+        let content: ProjectContent
+        if project.kind.isRoom {
+            content = .room(try JSONDecoder().decode(RoomDocument.self, from: bytes))
+        } else {
+            let mesh = try MeshFile.decode(bytes)
+            content = .object(current: mesh, original: mesh)
+        }
+        project.sketch = try encoded(content).1
+        project.previous = project.revision
+        project.revision = previous
+        project.updated = Date()
+        try write(project, in: folder)
+    }
+
+    /// Call only from the gallery after closing the editor and its in-memory undo stack.
+    /// A corrupt revision stops cleanup before removal, preserving potentially referenced files.
+    public func clearUnusedAssets(_ id: UUID) throws -> Int {
+        let project = try metadata(id)
+        guard project.kind.isRoom else { throw ProjectError.wrongKind }
+        let folder = package(id)
+        var keep = Set<String>()
+        let versions = ["Source", project.revision.uuidString] + (project.previous.map { [$0.uuidString] } ?? [])
+        for name in versions {
+            let data = try read(folder.appendingPathComponent(name), limit: 8_000_000)
+            let room = try JSONDecoder().decode(RoomDocument.self, from: data)
+            try check(room)
+            keep.formUnion(room.placements.compactMap { $0.asset.file })
+        }
+        var count = 0
+        let assets = folder.appendingPathComponent("Assets")
+        for url in try fm.contentsOfDirectory(at: assets, includingPropertiesForKeys: [.isRegularFileKey]) {
+            try Task.checkCancellation()
+            guard url.pathExtension == "usdz", UUID(uuidString: url.deletingPathExtension().lastPathComponent) != nil,
+                  !keep.contains(url.lastPathComponent),
+                  try url.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile == true else { continue }
+            try fm.removeItem(at: url)
+            count += 1
+        }
+        return count
     }
 
     public func duplicate(_ id: UUID) throws {

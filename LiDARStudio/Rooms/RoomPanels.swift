@@ -202,7 +202,7 @@ struct WallCorrection: View {
                     Toggle("Snap to nearest axis", isOn: $snap)
                 }
                 Section("Geometry") {
-                    Text("The start stays fixed. The end and connected corners move together. Openings retain their width and fractional position. Furniture stays in project coordinates.")
+                    Text("Point A stays fixed. Point B and connected corners move together. Openings retain their width and fractional position. Furniture stays in project coordinates.")
                     Text("Corrections are marked * on plans. Verify clearances again after editing.")
                     if let issue { Text(issue).foregroundStyle(.red) }
                 }.font(.footnote)

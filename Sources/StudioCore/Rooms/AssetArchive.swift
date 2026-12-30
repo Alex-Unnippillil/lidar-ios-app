@@ -17,7 +17,7 @@ public enum AssetArchive {
     public static let maxBytes = 32 * 1024 * 1024
 
     public static func validate(_ data: Data, texture: (Data) throws -> Void = { _ in }) throws {
-        guard (86...maxBytes).contains(data.count) else { throw Issue.size }
+        guard data.startIndex == 0, (86...maxBytes).contains(data.count) else { throw Issue.size }
         func word(_ i: Int) -> Int {
             Int(data[i]) | Int(data[i + 1]) << 8
         }

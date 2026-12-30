@@ -59,6 +59,33 @@ final class ProjectTests: XCTestCase {
         catch { XCTAssertEqual(error as? ProjectError, .damaged) }
     }
 
+    func testReversibleVersionsAndAssetRetention() async throws {
+        let disk = store
+        let original = RoomDocument(walls: [.init(start: .zero, end: [5, 0], height: 2)])
+        let p = try await disk.createRoom(name: "Studio", room: original, kind: .exampleRoom)
+        let folder = try await disk.open(p.id).assets
+        let file = UUID().uuidString + ".usdz"
+        let url = folder.appendingPathComponent(file)
+        try Data([1]).write(to: url)
+        var edited = original
+        let asset = FurnitureAsset(id: "item", name: "Test", file: file, dimensions: [1,1,1], license: "test")
+        edited.placements.append(Placement(asset: asset, center: .zero))
+        try await disk.save(p.id, content: .room(edited))
+        try await disk.restorePrevious(p.id)
+        let restored = try await disk.open(p.id)
+        XCTAssertEqual(restored.metadata.revision, p.revision)
+        let retained = try await disk.clearUnusedAssets(p.id)
+        XCTAssertEqual(retained, 0)
+        try await disk.restorePrevious(p.id)
+        guard case .room(let recovered) = try await disk.open(p.id).content else { return XCTFail() }
+        XCTAssertEqual(recovered, edited)
+        try await disk.save(p.id, content: .room(original))
+        try await disk.save(p.id, content: .room(original))
+        let removed = try await disk.clearUnusedAssets(p.id)
+        XCTAssertEqual(removed, 1)
+        XCTAssertFalse(fm.fileExists(atPath: url.path))
+    }
+
     func testManifestMigrationAndIsolation() async throws {
         let disk = store
         let p = try await disk.createObject(name: "Cube", mesh: cube, kind: .stl)

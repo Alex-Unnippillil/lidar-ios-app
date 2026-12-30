@@ -299,8 +299,10 @@ struct PhotoScanView: View {
                 }
             }
             if contents.instances.isEmpty {
-                guard contents.models.count == 1, let only = contents.models.first else { throw CaptureIssue.buffers }
-                try append(only, transform: CaptureTransform(world))
+                guard contents.models.count == 1 else { throw CaptureIssue.buffers }
+                for model in contents.models {
+                    try append(model, transform: CaptureTransform(world))
+                }
             } else {
                 for instance in contents.instances {
                     guard let model = contents.models[instance.model] else { throw CaptureIssue.buffers }

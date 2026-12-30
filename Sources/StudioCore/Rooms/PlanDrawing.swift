@@ -61,6 +61,16 @@ public struct PlanDrawing {
             }
         }
         var occupied: [(PlanPoint, Double)] = []
+        if let active = room.walls.first(where: { $0.id == selection }) {
+            for (point, label) in [(active.start, "A"), (active.end, "B")] {
+                let anchor = screen(point)
+                let u = PlanPoint(font * 0.85, 0), v = u.left
+                let marker = [anchor - u - v, anchor + u - v, anchor + u + v, anchor - u + v]
+                primitives.append(.polygon(marker, fill: .teal, stroke: .paper, width: 1))
+                primitives.append(.label(label, anchor, .paper, font))
+                occupied.append((anchor, font * 2))
+            }
+        }
         for item in room.placements {
             let active = item.id == selection
             let outline = item.corners.map(screen)

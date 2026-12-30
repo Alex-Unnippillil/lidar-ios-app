@@ -95,6 +95,34 @@ final class RoomTests: XCTestCase {
         }
     }
 
+    func testFurnitureHierarchyIncludesPlacementYawScaleTranslationAndStory() throws {
+        var room = RoomDocument.example
+        room.elevation = 3.4
+        let model = FurnitureAsset.catalog[0]
+        let placement = Placement(asset: model, center: [1.8, 2], yaw: .pi / 2, scale: 0.75)
+        room.placements = [placement]
+        let geometry = room.designBlocks.suffix(model.parts.count)
+        for (source, part) in zip(model.parts, geometry) {
+            XCTAssertEqual(part.origin.x, 1.8 + 0.75 * source.origin.z, accuracy: 1e-8)
+            XCTAssertEqual(part.origin.z, 2 - 0.75 * source.origin.x, accuracy: 1e-8)
+            XCTAssertEqual(part.origin.y, room.elevation + 0.75 * source.origin.y, accuracy: 1e-8)
+            XCTAssertEqual(part.size, source.size * 0.75)
+            XCTAssertEqual(part.yaw, .pi / 2)
+        }
+    }
+
+    func testAxisSnapIsExplicitAndReversible() throws {
+        let room = RoomDocument.example
+        let angled = try room.editingWall(room.walls[0].id, length: 5.8, orthogonal: false)
+        let id = angled.walls[1].id
+        let fixed = try angled.editingWall(id, length: 3.1, orthogonal: true)
+        XCTAssertNotEqual(angled.walls[1].end.x, angled.walls[1].start.x)
+        XCTAssertEqual(fixed.walls[1].end.x, angled.walls[1].start.x)
+        XCTAssertEqual(fixed.walls[2].start, fixed.walls[1].end)
+        XCTAssertEqual(fixed.floor[2], fixed.walls[2].start)
+        XCTAssertEqual(room.floor[2], [5.2, 3.1])
+    }
+
     func testProjectionAndSVGPrintScale() throws {
         var room = RoomDocument.example
         room.name = "Bedroom <1> & office"
