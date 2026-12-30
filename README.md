@@ -4,7 +4,14 @@ A native iPhone and iPad workspace for preparing object meshes, correcting singl
 
 [Project state](docs/PROJECT_STATE.md) · [Specification](docs/SPECIFICATION.md) · [Roadmap](docs/ROADMAP.md) · [Validation](docs/VALIDATION.md) · [Native CI](https://github.com/Alex-Unnippillil/lidar-ios-app/actions/workflows/ios.yml)
 
-## Open the app
+## Install from Windows with Sideloadly
+
+1. In [Build IPA for Sideloadly](https://github.com/Alex-Unnippillil/lidar-ios-app/actions/workflows/sideload.yml), choose **Run workflow** on `main`. Only a manual run creates an IPA.
+2. When the run succeeds, sign in to [Releases](https://github.com/Alex-Unnippillil/lidar-ios-app/releases) with repository write access. Open the matching **draft** and download `LiDARStudio.ipa`. Leave the release unpublished. The optional checksum file can be compared with `Get-FileHash .\LiDARStudio.ipa -Algorithm SHA256` in PowerShell.
+3. Connect the iPhone, trust the computer and open [Sideloadly](https://sideloadly.io/) on Windows. Choose your device, drag in the IPA, enter your Apple Account in Sideloadly and click **Start**. The workflow builds an unsigned device binary. Apple credentials never go into the repository.
+4. Follow iOS prompts to trust your developer profile and enable Developer Mode if required. Free provisioning generally needs refreshing every seven days. Keep the same account and app identifier for updates.
+
+## Open the app in Xcode
 
 1. Clone this repository on a Mac. Open **LiDARStudio.xcodeproj** in Xcode 16.4 or newer. Select the **LiDARStudio** scheme. The project links the local StudioCore Swift package. No package downloads or API keys are required.
 2. Choose an iOS 17+ iPhone or iPad simulator for offline editing. Press Run. Under **Try an example**, open **Furnished studio** or **100 mm cube**. Each creates an editable synthetic project.
